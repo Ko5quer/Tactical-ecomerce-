@@ -3,43 +3,17 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import ErrorNotice from "../components/ErrorNotice";
 import RequireLogin from "../components/RequireLogin";
 import SafeImage from "../components/SafeImage";
-import { PAYMENT_LABEL, STATUS_LABEL, api, errorMessage, formatPrice, mediaUrl } from "../components/api";
-import { CONTACT, DELIVERY_NOTE } from "../siteConfig";
+import {
+  PAYMENT_LABEL,
+  STATUS_LABEL,
+  api,
+  errorMessage,
+  formatPrice,
+  mediaUrl,
+} from "../components/api";
+import { DELIVERY_NOTE } from "../siteConfig";
 
 const STEPS = ["pending", "processing", "completed"];
-
-/* Small "Copy" button for account numbers and references. */
-function CopyButton({ text }) {
-  const [state, setState] = useState("idle"); // idle | copied | failed
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    setTimeout(() => setState("idle"), 1500);
-  };
-  return (
-    <button type="button" className="copy" onClick={copy} aria-label={`Copy ${text}`}>
-      {state === "copied" ? "Copied" : state === "failed" ? "Press Ctrl+C" : "Copy"}
-    </button>
-  );
-}
-
-/* One label/value row in the bank details table */
-function Row({ label, value, copy }) {
-  if (!value) return null;
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>
-        {value}
-        {copy && <CopyButton text={String(value).replace(/\s/g, "")} />}
-      </dd>
-    </div>
-  );
-}
 
 /* How to pay: loaded from the server, where the shop owner edits it. */
 function PaymentPanel({ order }) {
@@ -70,65 +44,35 @@ function PaymentPanel({ order }) {
   }
 
   const paid = info.payment_status === "paid";
-  const bank = info.bank_account;
 
   return (
     <section className="panel">
-      <h2>{info.method === "eft" ? "Pay by bank transfer" : info.label}</h2>
+      <h2>{info.label}</h2>
 
       {paid ? (
         <p>Payment received. Thank you!</p>
-      ) : info.method === "eft" ? (
+      ) : info.method === "whatsapp" ? (
         <>
           <p className="muted">
-            Please pay <strong>{formatPrice(info.amount)}</strong> to the account below. We'll process your order
-            once the payment reflects.
+            To pay <strong>{formatPrice(info.amount)}</strong> for order <strong>{info.reference}</strong>,
+            send us your order on WhatsApp. We'll confirm payment with you in the chat.
           </p>
 
-          {bank ? (
-            <dl className="kv">
-              <Row label="Bank" value={bank.bank_name} />
-              <Row label="Account holder" value={bank.account_holder} />
-              <Row label="Account number" value={bank.account_number} copy />
-              <Row label="Account type" value={bank.account_type} />
-              <Row label="Branch code" value={bank.branch_code} copy />
-              <Row label="Branch" value={bank.branch_name} />
-              <Row label="SWIFT code (international payments)" value={bank.swift_code} />
-              <div className="kv__ref">
-                <dt>Payment reference</dt>
-                <dd>{info.reference}<CopyButton text={info.reference} /></dd>
-              </div>
-            </dl>
+          {info.whatsapp_url ? (
+            <a className="btn" href={info.whatsapp_url} target="_blank" rel="noopener noreferrer">
+              Send order on WhatsApp
+            </a>
           ) : (
             <div className="notice notice--error">
               <p>
-                Our bank details aren't available online yet. Please{" "}
-                <Link to="/contact">contact us</Link> and quote <strong>{info.reference}</strong>.
+                WhatsApp isn't set up yet. Please <Link to="/contact">contact us</Link> and quote{" "}
+                <strong>{info.reference}</strong>.
               </p>
             </div>
           )}
 
-          {bank?.proof_of_payment_email && (
-            <p className="muted">
-              Email your proof of payment to{" "}
-              <a href={`mailto:${bank.proof_of_payment_email}?subject=${encodeURIComponent(`Proof of payment ${info.reference}`)}`}>
-                {bank.proof_of_payment_email}
-              </a>{" "}
-              and quote <strong>{info.reference}</strong>.
-            </p>
-          )}
-
           {info.instructions && <p className="muted pre">{info.instructions}</p>}
-
-          <p className="muted small">
-            Only use the banking details shown on this page. If an email or message shows different details, contact us
-            before paying.
-          </p>
         </>
-      ) : info.method === "cod" ? (
-        <p className="muted pre">
-          {info.instructions || `Please have ${formatPrice(info.amount)} ready when your order arrives.`}
-        </p>
       ) : (
         <p className="muted pre">{info.instructions || "Awaiting payment."}</p>
       )}
@@ -173,9 +117,9 @@ function OrderDetails() {
             <p>
               Thank you{order.full_name ? `, ${order.full_name.split(" ")[0]}` : ""}. Your order{" "}
               <strong>{order.reference}</strong> is in.{" "}
-              {order.payment_method === "eft"
-                ? "Pay with the bank details below and we'll get it moving."
-                : "We'll be in touch to arrange delivery."}
+              {order.payment_method === "whatsapp"
+                ? "Tap “Send order on WhatsApp” below so we can confirm payment with you."
+                : "We'll be in touch."}
             </p>
           </div>
         </div>
@@ -244,8 +188,7 @@ function OrderDetails() {
             <strong>{formatPrice(order.total)}</strong>
           </div>
           <p className="muted small">
-            Questions? <Link to="/contact">Contact us</Link>
-            {CONTACT.email && <> or email {CONTACT.email}</>}.
+            Questions? <Link to="/contact">Contact us</Link>.
           </p>
           <Link to="/categories" className="btn btn--block">Keep shopping</Link>
           <Link to="/orders" className="summary__more">All my orders</Link>
