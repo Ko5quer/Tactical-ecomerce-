@@ -1,4 +1,4 @@
-# TCC Airsoft E-Commerce Platform
+# TAC Airsoft E-Commerce Platform
 
 An e-commerce web application developed for TAC Arms, a tactical equipment retailer based in Pretoria. The platform provides customers with an online shop where they can browse products, manage shopping carts, place orders and contact the store owner through WhatsApp to arrange payment.
 
